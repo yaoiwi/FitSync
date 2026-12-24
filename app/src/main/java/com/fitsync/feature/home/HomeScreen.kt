@@ -183,11 +183,12 @@ fun HomeScreen(
             } else if (accounts.isEmpty()) {
                 EmptyState(onAddAccount = onAddAccount, onImport = pickFile)
             } else {
-                // 玻璃宿主：页面内容录成 backdrop，导航栏放进 overlay（不参与采样）
+                // 玻璃宿主：页面内容（含底部）完整录成 backdrop，悬浮胶囊栏真采样
+                // 从它下面滚过的卡片；导航栏放进 overlay，不参与采样以免自反馈。
+                // MD3 的贴底标准栏不吃 backdrop，但顶栏渐进模糊等特效仍可能需要，
+                // 所以宿主照常录制，交给 GlassCapture 按设备能力决定是否启用。
                 GlassHost(
                     modifier = Modifier.fillMaxSize(),
-                    // 覆盖悬浮导航栏及其底部安全区，避免下拉刷新时正文移动导致玻璃变色
-                    bottomScrimHeight = if (uiStyle == UiStyle.Md3) 0.dp else 140.dp,
                     overlay = {
                         if (uiStyle == UiStyle.Md3) {
                             // MD3：标准导航栏贴底，不做 backdrop 采样

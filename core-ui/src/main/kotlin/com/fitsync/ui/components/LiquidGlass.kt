@@ -44,6 +44,12 @@ import top.yukonga.miuix.kmp.blur.highlight.LightSource
  * 2. 玻璃元素（导航栏、悬浮条）用 `Modifier.textureBlur` 采样 backdrop，
  *    RuntimeShader 做真实模糊 + 高光描边，效果与 HyperOS 一致。
  *
+ * 采样源必须是**完整内容**：早期版本为了压住下拉刷新时的颜色跳变，在
+ * backdrop 底部 140dp 盖了一层不透明纯色，结果悬浮胶囊栏（底部约 100dp）
+ * 采到的永远是一块底色，等于又退回「灰塑料」。现在与 HyperIsland 的
+ * `BarBlurHost` 一致，只铺底色 + `drawContent()`，卡片从玻璃下滚过时能被
+ * 真实模糊与折射，详见 [GlassCapture]。
+ *
  * 低版本（RuntimeShader 需要 API 33）自动降级为「半透明底 + 高光描边」。
  */
 
@@ -70,6 +76,11 @@ fun Modifier.glassSource(): Modifier {
  * - [overlay] 是玻璃元素本身（导航栏、悬浮条），**不参与采样**——
  *   如果把玻璃层也录进去，它就会采样到自己上一帧的玻璃，出现套娃式拖影。
  *
+ * 采样源是完整内容：backdrop 里只铺一层底色再 `drawContent()`，不在底部
+ * 盖纯色遮罩。悬浮胶囊栏浮在列表上方，卡片从它下面滚过时会被真实模糊
+ * 与折射；这是「真采样」，与 HyperIsland 的 `BarBlurHost` 完全一致。详见
+ * [GlassCapture]。
+ *
  * ```
  * GlassHost(
  *     overlay = { LiquidGlassNavigationBar(Modifier.align(BottomCenter)) },
@@ -77,29 +88,35 @@ fun Modifier.glassSource(): Modifier {
  *     OverviewTab(...)     // 内容从玻璃下面滚过
  * }
  * ```
+ *
+ * @param captureForEffects 是否为了特效捕获背景，对齐 HyperIsland
+ *   `BarBlurHost(captureForEffects)`。顶栏渐进模糊等特效即使没有悬浮玻璃栏
+ *   也需要 backdrop，故默认 true；传 false 可让整页不录制内容、省下开销。
  */
 @Composable
 fun GlassHost(
     modifier: Modifier = Modifier,
     background: Color = MiuixCanvas,
-    bottomScrimHeight: Dp = 0.dp,
+    captureForEffects: Boolean = true,
     overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val bottomScrimPx = with(LocalDensity.current) { bottomScrimHeight.toPx() }
-    val backdrop = if (isRuntimeShaderSupported()) {
+    val policy = GlassCapture.resolve(
+        shaderSupported = isRuntimeShaderSupported(),
+        captureForEffects = captureForEffects,
+    )
+    val backdrop = if (policy.captureBackdrop) {
         rememberLayerBackdrop {
             drawRect(background)
             drawContent()
-            // 底部导航栏只采样固定底色。下拉刷新时正文会整体下移，如果玻璃继续采样
-            // 移动中的卡片，导航栏颜色会跟着跳变；这里在 backdrop 里盖一层不可见的
-            // 底部底色，既不影响正文，也能让悬浮导航栏保持稳定。
-            if (bottomScrimPx > 0f) {
-                val scrimHeight = bottomScrimPx.coerceAtMost(size.height)
+            // 真采样下 policy.bottomMaskPx 恒为 0，这里不会执行。保留分支是
+            // 为了让「是否遮盖采样源」成为可配置的策略点，而不是散落的魔法数。
+            if (policy.bottomMaskPx > 0f) {
+                val maskHeight = policy.bottomMaskPx.coerceAtMost(size.height)
                 drawRect(
                     color = background,
-                    topLeft = Offset(0f, size.height - scrimHeight),
-                    size = Size(size.width, scrimHeight),
+                    topLeft = Offset(0f, size.height - maskHeight),
+                    size = Size(size.width, maskHeight),
                 )
             }
         }

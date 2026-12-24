@@ -33,7 +33,7 @@ One app for both of your Garmin accounts: steps, sleep, heart rate and workouts 
 
 - Built on [Miuix](https://github.com/YuKongA/miuix) 0.9.4 (theme, cards, switches, list rows, floating navigation),
   plus in-house components: `HyperPage`, the liquid-glass navigation bar, segmented control, input and confirm dialogs
-- Liquid-glass bar with real backdrop blur, refraction and dual-light highlights; spring-driven indicator that follows your drag
+- Liquid-glass bar with true backdrop sampling (cards rolling under the bar are really blurred and refracted), refraction and dual-light highlights; spring-driven indicator that follows your drag
 - Collapsing large title, rubber-band list edges, progressive top-bar blur
 - Four tabs: Overview / Activities / Accounts / Settings; haptic feedback can be turned off
 
@@ -41,7 +41,7 @@ One app for both of your Garmin accounts: steps, sleep, heart rate and workouts 
 
 ## 📖 Getting started
 
-1. Open [Releases](https://github.com/yaoiwi/FitSync/releases/latest) and download `FitSync-1.9.0.apk` (install over the old version; settings are kept).
+1. Open [Releases](https://github.com/yaoiwi/FitSync/releases/latest) and download `FitSync-1.9.1.apk` (install over the old version; settings are kept).
 2. Open the app, tap "Add account" and sign in to Garmin China or Garmin International (MFA supported)
 3. Pull to refresh — the first sync backfills 7 days; afterwards it syncs on open and every 6 hours in the background
 4. With both accounts added, use "Accounts → Data" to copy activities, migrate health data, or export your local records; long-press any account row to drag it into a new order

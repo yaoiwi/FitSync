@@ -73,7 +73,8 @@ UI 完全参照 HyperIsland 3.2.1（同版本 Miuix 0.9.4），关键实现都�
 
 | 能力 | 实现位置 | 说明 |
 |---|---|---|
-| 液态玻璃采样宿主 | `core-ui/.../components/LiquidGlass.kt` | `GlassHost` 双 layer：content 录进 `rememberLayerBackdrop`，overlay 不采样（避免自反馈） |
+| 液态玻璃采样宿主 | `core-ui/.../components/LiquidGlass.kt` | `GlassHost` 双 layer：content 完整录进 `rememberLayerBackdrop`（只铺底色 + `drawContent()`，**不在底部盖纯色**），overlay 不采样（避免自反馈） |
+| 采样策略（1.9.1） | `core-ui/.../components/GlassCapture.kt` | 纯逻辑决策中心：设备能力 + `captureForEffects` 决定是否建 backdrop；真采样下底部遮罩恒为 0，由 `GlassCaptureTest` 钉住 |
 | 玻璃修饰符 | 同上 `Modifier.liquidGlass` | `textureBlur` + `BloomStroke` 高光；无 RuntimeShader 时降级半透明 |
 | 液态玻璃导航栏 | `core-ui/.../components/LiquidGlassNavigationBar.kt` | 直接移植 HyperIsland：弹簧指示器、拖动跟手、松手按速度形变、按下放大 78/56、lens 折射 |
 | 折射 shader | `core-ui/.../components/liquid/Lens.kt` | RuntimeShader 圆角矩形 SDF 折射 + 色散 |
@@ -86,6 +87,19 @@ UI 完全参照 HyperIsland 3.2.1（同版本 Miuix 0.9.4），关键实现都�
 | 主题 | `core-ui/.../theme/FitTheme.kt` | 外层包 `MiuixTheme(lightColorScheme/darkColorScheme, defaultTextStyles)` |
 
 已彻底删除 Haze 依赖（自研玻璃没有真实模糊，是这次返工的原因）。
+
+> **1.9.1：悬浮玻璃栏真采样。** 之前 `GlassHost` 有个 `bottomScrimHeight` 参数，
+> `HomeScreen` 在 Miuix 风格下传 140dp，作用是在 backdrop 采样源底部盖一层不透明底色，
+> 压住下拉刷新时「正文整体下移导致玻璃变色」。但悬浮胶囊栏本身就位于底部约 100dp，
+> 这块区域被纯色盖满后，玻璃采到的永远只有底色 —— blur / lens / vibrancy 全在空转，
+> 观感退回「灰塑料」，卡片从栏下滚过毫无反应。
+> 现在与 HyperIsland `BarBlurHost` 对齐：`rememberLayerBackdrop` 只做
+> `drawRect(底色)` + `drawContent()`，采样源是完整内容；下拉刷新的稳定性本来就由
+> `HyperPage` 里 `isRefreshing` 固定传 false（刷新头不做位移动画）保证，不需要牺牲采样源。
+> 「是否建 backdrop / 是否允许底部遮罩」收敛到 `GlassCapture.resolve()`，
+> 真采样下 `bottomMaskPx` 恒为 0，`GlassCaptureTest` 用「140dp 纯色盖满栏高」的
+> 反例钉住这条不变量。`captureForEffects` 参数对齐 HyperIsland，顶栏渐进模糊
+> 等特效即使没有悬浮玻璃栏也需要 backdrop，默认 true。
 
 ## 四、已经完成的部分
 
