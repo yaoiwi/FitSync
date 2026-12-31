@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -743,6 +744,7 @@ internal fun DataActionPage(
     title: String,
     subtitle: String,
     onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     FitSyncTheme {
@@ -755,6 +757,7 @@ internal fun DataActionPage(
                         Icon(MiuixIcons.Back, contentDescription = "返回")
                     }
                 },
+                actions = actions,
                 content = content,
             )
         }

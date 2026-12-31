@@ -62,6 +62,7 @@ internal fun OverviewTab(
     onSync: () -> Unit,
     onSeeAccounts: () -> Unit,
     onOpenActivity: (Long) -> Unit = {},
+    onOpenWeeklyReport: () -> Unit = {},
     todayMetricIndex: Int = 0,
     onTodayMetricSelect: (Int) -> Unit = {},
 ) {
@@ -175,7 +176,7 @@ internal fun OverviewTab(
             }
 
             if (trends.hasData) {
-                item { WeekCard(trends = trends) }
+                item { WeekCard(trends = trends, onClick = onOpenWeeklyReport) }
             }
 
             item {

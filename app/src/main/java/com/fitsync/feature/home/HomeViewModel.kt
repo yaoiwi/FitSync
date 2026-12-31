@@ -17,6 +17,7 @@ import com.fitsync.data.settings.AccountAliasStore
 import com.fitsync.data.settings.CopyPacer
 import com.fitsync.data.settings.HealthCopyLedger
 import com.fitsync.data.settings.PrimaryAccountStore
+import com.fitsync.data.stats.WeeklyReport
 import com.fitsync.sync.SyncCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -290,6 +292,52 @@ class HomeViewModel @Inject constructor(
 
     private fun dayOf(epochMs: Long): String =
         Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+
+    /**
+     * 周报：最近 7 天自身汇总，不做环比。
+     *
+     * 健康数据取主账号 + 另一区补齐缺失字段；活动只取主账号，避免互传后的重复计数。
+     * 查询往前多留 2 天余量，跨午夜的睡眠不会因为边界被切掉。
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val weeklyReport: StateFlow<WeeklyReport.Summary> = effectivePrimaryId
+        .flatMapLatest { primaryId ->
+            if (primaryId == null) {
+                flowOf(WeeklyReport.build(emptyMap(), emptyMap(), emptyList(), null))
+            } else {
+                accountRows
+                    .map { rows ->
+                        rows.orEmpty().firstOrNull {
+                            it.id != primaryId && it.sourceType == "garmin"
+                        }?.id
+                    }
+                    .distinctUntilChanged()
+                    .flatMapLatest { otherId ->
+                        val sinceDate = LocalDate.now().minusDays(WeeklyReport.DAYS.toLong() + 2)
+                        val sinceMs = sinceDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        combine(
+                            repository.observeDailySummariesSince(primaryId, sinceDate.toString()),
+                            if (otherId == null) flowOf(emptyList<DailySummaryEntity>())
+                            else repository.observeDailySummariesSince(otherId, sinceDate.toString()),
+                            repository.observeSleepSessionsSince(primaryId, sinceMs),
+                            if (otherId == null) flowOf(emptyList<SleepSessionEntity>())
+                            else repository.observeSleepSessionsSince(otherId, sinceMs),
+                            repository.observeActivitiesSince(primaryId, sinceMs),
+                        ) { pDaily, oDaily, pSleep, oSleep, acts ->
+                            WeeklyReport.build(
+                                dailyByAccount = mapOf(primaryId to pDaily) +
+                                    if (otherId == null) emptyMap() else mapOf(otherId to oDaily),
+                                sleepByAccount = mapOf(primaryId to pSleep) +
+                                    if (otherId == null) emptyMap() else mapOf(otherId to oSleep),
+                                activities = acts,
+                                primaryAccountId = primaryId,
+                            )
+                        }
+                    }
+            }
+        }
+        .catch { emit(WeeklyReport.build(emptyMap(), emptyMap(), emptyList(), null)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeeklyReport.build(emptyMap(), emptyMap(), emptyList(), null))
 
 
     fun syncNow() = syncCoordinator.syncNow()

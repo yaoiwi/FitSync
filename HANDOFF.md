@@ -1363,3 +1363,32 @@ return when { dayOk -> UPLOADED ... }  // 整天算完成 → markCopied
 - 源账号那天没戴表睡，zip 里就没有 sleep FIT，搬不过去——搬运只转发，不生成数据；
 - `PARTIAL` 的天数不写 ledger，所以每次搬运都会再取一次这些天；若失败原因是永久性的
   （例如目标账号不支持的字段），会一直重试。数量通常个位数，成本可接受。
+
+## 三十一、周报与汇总层（1.10.0）
+
+定位从「同步工具」收正为「第三方佳明数据工具」：同步留作底座与差异化，
+产品重心放到「把双区合并后的数据看懂」。参考 Intervals.icu（wellness 与训练同轴）、
+GarminDB（日/周/月/年四级汇总、本地优先）、佳速通（每周训练总结），
+但**不做训练计划、AI 教练、多平台扩展**，也不做没有公开口径的「恢复分」。
+
+### 1. 纯逻辑汇总
+
+`core-data/.../stats/WeeklyReport.kt`：`WeeklyReport.build(dailyByAccount, sleepByAccount, activities, primaryAccountId, today)`，
+取最近 7 天（含今天）。口径与首页一致：
+
+- 健康日汇总、睡眠：主账号优先，缺失字段由另一区补齐（与 `FitDataRepositoryImpl.observeMergedLatestDaily` 相同字段表）；
+- 活动：只按主账号，两个区有独立活动 ID，互传后合并会重复计数；
+- 同一晚多条睡眠取最长；平均值只对 > 0 的值求平均，无数据不除零。
+
+**这一版不做环比/对比**：`Summary` 里没有任何「上周」「delta」字段，页面与分享图同样不出现对比文案。
+概览页原有的 `WeekCard` 环比保持不动，周报页是新增的独立入口。
+
+### 2. 页面与分享
+
+- `app/.../feature/detail/WeeklyReportScreen.kt`：`WeeklyReportContent` 纯展示层，
+  分「步数 / 睡眠 / 心率与恢复 / 运动 / 七日明细 / 统计口径」六组，用 `DataActionPage` 骨架；
+- `WeeklyReportCard.kt`：沿用 `ShareCard` 的原生 Canvas 方案画 1080×1350 PNG，走系统分享；
+- 入口：概览页 `WeekCard` 右上角「查看周报 ›」，路由 `Screen.WeeklyReport("weekly-report")`；
+- 数据来自 `HomeViewModel.weeklyReport`（只读本地，不发网络请求），查询往前多留 2 天余量防跨午夜切边。
+
+测试：`WeeklyReportTest`（7 项口径与边界）+ `WeeklyReportScreenTest`（3 项渲染与「无对比文案」断言）。

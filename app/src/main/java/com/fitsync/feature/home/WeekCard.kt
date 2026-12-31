@@ -1,5 +1,6 @@
 package com.fitsync.feature.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitsync.ui.components.MiuixCard
 import com.fitsync.ui.theme.MiuiText1
+import com.fitsync.ui.theme.MiuixPrimary
 import com.fitsync.ui.theme.MiuixSummary
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -30,12 +32,13 @@ import top.yukonga.miuix.kmp.basic.Text
 fun WeekCard(
     trends: HomeViewModel.Trends,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
 ) {
     val week = trends.week
     val cur = week.current
     val prev = week.previous
 
-    MiuixCard(modifier) {
+    MiuixCard(modifier.clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -49,6 +52,8 @@ fun WeekCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(text = "对比上周", fontSize = 12.sp, color = MiuixSummary)
+                Spacer(Modifier.weight(1f))
+                Text(text = "查看周报 ›", fontSize = 12.sp, color = MiuixPrimary)
             }
             Spacer(Modifier.height(14.dp))
 

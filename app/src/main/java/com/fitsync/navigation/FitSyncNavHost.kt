@@ -16,6 +16,7 @@ import com.fitsync.feature.detail.CopyHealthReportScreen
 import com.fitsync.feature.detail.CopyHealthScreen
 import com.fitsync.feature.detail.ExportScreen
 import com.fitsync.feature.detail.ImportScreen
+import com.fitsync.feature.detail.WeeklyReportScreen
 import com.fitsync.feature.home.HomeScreen
 import com.fitsync.feature.login.LoginWizardScreen
 import com.fitsync.feature.settings.SyncLogsScreen
@@ -31,6 +32,7 @@ sealed class Screen(val route: String) {
     data object CopyActivities : Screen("copy-activities")
     data object CopyHealth : Screen("copy-health")
     data object CopyHealthReport : Screen("copy-health/report")
+    data object WeeklyReport : Screen("weekly-report")
     data object SyncLogs : Screen("sync-logs")
     data object Export : Screen("export")
 
@@ -55,6 +57,7 @@ fun FitSyncRoot() {
                     onOpenAcknowledgements = { navController.navigate(Screen.Acknowledgements.route) },
                     onOpenAccounts = { navController.navigate(Screen.Accounts.route) },
                     onOpenActivity = { navController.navigate("activity/$it") },
+                    onOpenWeeklyReport = { navController.navigate(Screen.WeeklyReport.route) },
                     onOpenImport = { navController.navigate(Screen.Import.route) },
                     onOpenCopyActivities = { navController.navigate(Screen.CopyActivities.route) },
                     onOpenCopyHealth = { navController.navigate(Screen.CopyHealth.route) },
@@ -117,6 +120,9 @@ fun FitSyncRoot() {
             }
             composable(Screen.CopyHealthReport.route) {
                 CopyHealthReportScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screen.WeeklyReport.route) {
+                WeeklyReportScreen(onBack = { navController.popBackStack() })
             }
             composable(Screen.SyncLogs.route) {
                 SyncLogsScreen(onBack = { navController.popBackStack() })

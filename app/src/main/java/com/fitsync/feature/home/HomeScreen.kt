@@ -81,6 +81,7 @@ fun HomeScreen(
     onOpenAcknowledgements: () -> Unit = {},
     onOpenAccounts: () -> Unit = {},
     onOpenActivity: (Long) -> Unit = {},
+    onOpenWeeklyReport: () -> Unit = {},
     onOpenImport: () -> Unit = {},
     onOpenCopyActivities: () -> Unit = {},
     onOpenCopyHealth: () -> Unit = {},
@@ -231,6 +232,7 @@ fun HomeScreen(
                                 onSync = viewModel::syncNow,
                                 onSeeAccounts = { tab = 2 },
                                 onOpenActivity = onOpenActivity,
+                                onOpenWeeklyReport = onOpenWeeklyReport,
                                 todayMetricIndex = todayMetric,
                                 onTodayMetricSelect = { todayMetric = it },
                             )
